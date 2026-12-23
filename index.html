@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Proyecto Enigma</title>
+<meta name="claude:search" content="Juego cooperativo de palabras para dos personas que se pasan un celular, parecido a Código Secreto (Codenames). Tablero de 3 por 4: una persona ve 4 verdes y 6 rojas, escribe una pista y si quiere un número del 1 al 4; la otra toca palabras y los puntos son compartidos. Son 8 rondas, con lista de palabras editable y dos espías sobre círculos naranjas y magentas.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light;--plum:#4b0b3c;--ink:#24101f;--card:#f7ecd6;--ok:#12784a;--no:#c3202b;--sun:#ffc93c}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:500 17px/1.35 Barlow,system-ui,sans-serif;overflow-x:clip;
+background:var(--plum) radial-gradient(circle at 50% 130px,#ffd84d 0 70px,#ffb62e 71px 130px,#fb8b24 131px 205px,#ec5f2f 206px 295px,#d43a47 296px 400px,#b32258 401px 520px,#8b1555 521px 660px,#69104a 661px 820px,var(--plum) 821px) no-repeat}
+main{max-width:460px;min-height:100%;margin:auto;padding:0 12px 12px;display:grid;grid-template-rows:auto auto minmax(300px,1fr) auto;gap:12px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--plum);color:#fff;margin:0 -12px;padding:8px 16px;white-space:nowrap;font-size:16px;box-shadow:0 0 0 100vmax var(--plum);clip-path:inset(0 -100vmax)}
+h1{font:800 25px/1.05 "Barlow Condensed",Impact,sans-serif;margin:0}
+header b{font:800 25px/1 "Barlow Condensed",Impact,sans-serif}
+button{font:700 18px/1.1 Barlow,system-ui,sans-serif;min-height:44px;border:0;border-radius:12px;padding:8px 14px;cursor:pointer;color:inherit;background:none;touch-action:manipulation}
+:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 7px var(--ink)}
+.say{display:flex;align-items:center;gap:10px;height:96px}
+.spy{width:58px;height:96px;flex:none}
+.say.r{flex-direction:row-reverse}
+.bub{flex:1;background:#fff;border-radius:16px;padding:10px 14px;position:relative}
+.bub::after{content:"";position:absolute;top:50%;margin-top:-9px;left:-17px;border:9px solid transparent;border-right-color:#fff}
+.r .bub::after{left:auto;right:-17px;border-color:transparent transparent transparent #fff}
+h2{font:800 24px/1.05 "Barlow Condensed",Impact,sans-serif;margin:0 0 2px}
+p{margin:0}
+#board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));max-height:620px;gap:9px}
+.w{container-type:inline-size;padding:6px 4px;border-radius:12px;background:var(--card);color:var(--ink);box-shadow:0 4px 0 #2c062499;display:grid;grid-template-rows:auto auto;align-content:center;justify-items:center;gap:6px}
+.w span{font:800 min(27px,calc(160cqi/var(--n)))/1 "Barlow Condensed",Impact,sans-serif;white-space:nowrap}
+.w svg{width:22px;height:22px;fill:none;stroke:#c2a77b;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.w:disabled{cursor:default}
+.w.v,.w.x{color:#fff}.w.v{background:var(--ok)}.w.x{background:var(--no)}
+.w.v svg,.w.x svg{stroke:#fff}
+.w.g{background:#b9a99a}.w.g svg{stroke:#6e5d50}
+.w.hit{outline:4px solid var(--sun)}
+#home,#pista,#board{grid-row:3}
+footer{grid-row:4;display:grid;gap:4px;justify-items:center}
+#go{width:100%;min-height:58px;font-size:21px;background:var(--sun);box-shadow:0 4px 0 #2c062499}
+.links{display:flex;gap:4px;min-height:44px}
+.links button{color:#fff;font-size:16px;text-decoration:underline;text-underline-offset:4px}
+#home{align-self:center;display:grid;gap:18px;text-align:center}
+.duo{display:flex;justify-content:center;gap:8px}
+.duo svg{width:130px;height:min(38vh,250px)}
+.card{background:#fff;border-radius:16px;padding:16px;display:grid;gap:14px;align-content:start}
+#pista{align-self:start}
+#clue{width:100%;min-height:58px;margin-top:6px;padding:8px 14px;font:700 22px/1.2 Barlow,system-ui,sans-serif;border:2px solid #b79fa9;border-radius:12px;background:#fff;color:var(--ink)}
+.card :focus-visible{outline-color:#a3195b;box-shadow:none}
+#nums{display:flex;gap:12px;margin-top:8px}
+#nums button{width:56px;height:56px;padding:0;border-radius:50%;border:2px solid #b79fa9;font-size:22px}
+#nums button[aria-pressed=true]{background:#a3195b;border-color:#a3195b;color:#fff}
+#warn{color:var(--no);font-weight:700}
+dialog{border:0;border-radius:18px;padding:20px;width:min(440px,calc(100vw - 24px));max-height:90%;overflow:auto;color:var(--ink);background:#fff}
+dialog::backdrop{background:#24061dcc}
+dialog :focus-visible{outline-color:#a3195b;box-shadow:none}
+label{font-weight:700}
+textarea{display:block;width:100%;height:min(45vh,340px);margin:6px 0;font:500 16px/1.4 Barlow,system-ui,sans-serif;padding:8px 12px;border:2px solid #b79fa9;border-radius:10px;background:#fff;color:var(--ink)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.acts button{font-size:16px;background:#ead9bd}.acts #wS{background:var(--ink);color:#fff}
+.acts button:disabled{opacity:.45}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Proyecto Enigma</h1><span id="rnd"></span><span id="score"><b id="pts">0</b> <span id="pl">puntos</span></span></header>
+<div class="say" id="say">
+<svg class="spy" id="s0" viewBox="0 0 120 200" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><ellipse cx="60" cy="194" rx="46" ry="5" fill="#0003"/><path fill="#24101f" d="M38 84Q60 70 84 84L97 143 88 148 82 124 86 192H63L60 148 55 192H33L38 126 27 146 18 140Z"/><path fill="#f7ecd6" d="M51 79L61 104 71 79Z"/><path fill="#a3195b" d="M58 82H64L66 105 61 113 56 105Z"/><path fill="#24101f" d="M43 44H78V62Q76 80 60 80 45 79 43 62Z"/><path fill="#e8a679" d="M46 50H75V62Q73 76 60 76 48 75 46 62Z"/><path fill="#24101f" d="M28 48Q60 36 93 48 60 58 28 48ZM40 45L45 21Q60 28 76 21L81 45Z"/><path fill="#a3195b" d="M41 40H80L81 46Q60 41 40 46Z"/><path fill="#fff" d="M48 54h11v6H48zM63 54h11v6H63z"/><path fill="#24101f" d="M52 55h4v5h-4zM67 55h4v5h-4zM54 68h13v2H54z"/></svg>
+<svg class="spy" id="s1" viewBox="0 0 120 200" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><ellipse cx="60" cy="194" rx="42" ry="5" fill="#0003"/><circle cx="83" cy="29" r="13" fill="#24101f"/><path fill="#24101f" d="M41 84Q60 72 80 84L100 118 82 140 78 122 87 160H72L74 192H62L60 160 57 192H45L46 160H31L42 122 27 134 19 126Z"/><path fill="#e8a679" d="M53 70H67V82L60 94 53 82Z"/><path fill="#fb8b24" d="M41 84L53 79 60 96 67 79 80 84 63 122H57Z"/><path fill="#24101f" d="M39 58Q36 24 62 23 87 24 82 60L76 70H45Z"/><path fill="#e8a679" d="M45 48Q62 46 72 37L77 52V60Q74 76 61 76 47 75 45 60Z"/><path fill="#24101f" d="M45 52H77V57Q74 65 66 62L62 57 57 62Q48 65 45 57Z"/><path fill="#c3202b" d="M55 68Q61 65 67 68 61 73 55 68Z"/></svg>
+<div class="bub" aria-live="polite"><h2 id="t"></h2><p id="m"></p></div>
+</div>
+<div id="home"><div class="duo" id="duo"></div><div class="card"><p><b>Verde suma 1, roja resta 1.</b><br>Los puntos son de los dos.</p></div></div>
+<form class="card" id="pista"><div><label for="clue">Nuestra pista</label><input id="clue" maxlength="24" autocomplete="off" enterkeyhint="done"><p id="warn" role="alert" hidden></p></div>
+<div role="group" aria-labelledby="nl"><b id="nl">¿Para cuántas palabras?</b><div id="nums"></div></div><p id="nm" aria-live="polite"></p></form>
+<div id="board"></div>
+<footer><button id="go"></button><div class="links"><button id="bS">Seguir la partida</button><button id="bV">Volver a ver los colores</button><button id="bW">Cambiar palabras</button></div></footer>
+</main>
+<dialog id="dW"><label for="lista">Nuestras palabras, una por línea</label><textarea id="lista" spellcheck="false"></textarea><p id="cnt" aria-live="polite"></p><div class="acts"><button id="wS">Guardar</button><button id="wC">Copiar</button><button id="wO">Originales</button><button id="wX">Cancelar</button></div></dialog>
+<script>
+{
+// ===== LISTA DE PALABRAS: separadas por espacios; "_" es un espacio dentro de la palabra =====
+const BASE=`agua aguja águila ajedrez alfombra almohada anillo ancla araña árbol arena arco armario avión azúcar
+bailarina balcón ballena banana banco bandera barba barco barril bate batería bicicleta bigote billete bomba bombero bosque bota botella botón brújula bruja bufanda burbuja burro
+caballo cable cactus cadena café caja calavera calle cama cámara camello camión camisa campana canguro caracol carnaval carpa carta cascada casco castillo cebolla cemento cerdo cerebro cereza chicle chocolate cine circo cohete cola collar cometa computadora conejo copa corazón corbata corona correo cuadro cuchara cuchillo cuerda cueva cumpleaños
+dado delfín dentista desierto detective diamante diente dinosaurio disco disfraz doctor dragón ducha
+eclipse elefante enano enchufe escalera escoba escudo espada espejo esponja esqueleto estatua estrella examen
+fantasma faro farol fideo fiesta flauta flecha flor foca foto frontera fuego fuente fútbol
+galleta gallina gato genio gigante globo gol gorila granja guante guitarra gusano
+hacha hada hamaca helado héroe hielo hierro hilo hoja hormiga horno hospital hotel hueso huevo huracán
+iglesia imán incendio invierno isla
+jabón jardín jaula jirafa juez juguete jungla
+kiosco koala laberinto ladrillo ladrón lago lámpara lana lápiz lava león libro limón linterna llave lluvia lobo loro luna lupa
+madera maestro mago maleta manzana mapa mar maratón mariposa martillo máscara medalla médico mercado mesa miel mina moneda mono montaña mosca moto motor muñeca murciélago museo música
+naranja nariz nave nido niebla nieve ninja novia nube nudo
+oasis océano oído ojo olla ópera orquesta oro oso oveja ovni
+pala palmera paloma pan panda pantalla papel paracaídas paraguas parque pasaporte pastel pato payaso peine pelota perfume perro pescado piano pico pila piloto pimienta pingüino pintura pirámide pirata pizza planeta plátano playa pluma policía pólvora pozo princesa prisión puente puerta pulpo
+queso radio rana rascacielos ratón rayo red regalo reina reloj remo rey río robot rosa rueda ruido
+sal sandía sangre satélite secreto selva semáforo semilla serpiente siesta silbato silla sirena sofá sol soldado sombra sombrero sopa submarino sueño
+taladro tambor tango tanque taxi taza té teatro teclado teléfono telescopio templo tenedor termo tesoro tiburón tigre tijera tinta títere toro torre tortuga tostada tractor tren trompeta túnel
+unicornio uva vaca vacuna vampiro vela veneno ventana verano vestido viento vino violín volcán
+yate yogur zanahoria zapato zoológico zorro`.split(/\s+/).map(w=>w.replace(/_/g,' '));
+
+const N=12,GREEN=4,RED=6,ROUNDS=8,$=i=>document.getElementById(i),K='codigo-para-dos';
+const clean=a=>{const s=new Set(),o=[];for(let w of a){w=w.trim().replace(/\s+/g,' ').slice(0,24);const k=w.toLocaleLowerCase('es');if(w&&!s.has(k)){s.add(k);o.push(w)}}return o};
+const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const get=k=>{try{return JSON.parse(localStorage.getItem(K+k))}catch{return null}};
+const put=(k,v)=>{try{localStorage.setItem(K+k,JSON.stringify(v))}catch{}};
+const plain=s=>s.trim().toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+let S,words,home=true; // home: pantalla de inicio
+const count=t=>S.hits.filter(i=>S.cells[i].t===t).length;
+const pts=n=>Math.abs(n)===1?'punto':'puntos';
+const num=n=>String(n).replace('-','−');
+
+function deal(){
+  // El mazo evita repetir palabras hasta gastar toda la lista
+  const live=new Set(words);S.deck=S.deck.filter(w=>live.has(w));
+  let hand=S.deck.splice(0,N);
+  if(hand.length<N){const m=mix(words.filter(w=>!hand.includes(w)));hand=hand.concat(m.splice(0,N-hand.length));S.deck=m}
+  const t=mix([...Array(N)].map((_,i)=>i<GREEN?'v':i<GREEN+RED?'x':'g'));
+  S.cells=hand.map((w,i)=>({w,t:t[i]}));S.hits=[];S.phase='listo';S.gain=0;S.clue='';S.num=0; // num 0 = libre
+}
+function newGame(){S={round:1,pts:0,deck:S?.deck||[]};deal()}
+function finish(){S.gain=count('v')-count('x');S.pts+=S.gain;S.phase='fin'}
+function tap(i){
+  if(S.phase!=='adivina'||S.hits.includes(i))return;
+  S.hits.push(i);
+  if(count('v')===GREEN||S.hits.length===S.num)finish();
+  draw();
+}
+const ICON={v:'<path d="M5 15l7 7L25 7"/>',x:'<path d="M7 7l16 16M23 7L7 23"/>',g:'<path d="M7 15h16"/>',q:'<circle cx="15" cy="10" r="6"/><path d="M4 27c2-12 20-12 22 0"/>'};
+function board(){
+  const focus=document.activeElement?.dataset?.i;
+  $('board').replaceChildren(...S.cells.map((c,i)=>{
+    const hit=S.hits.includes(i),show=S.phase==='ver'||S.phase==='fin'||S.phase==='final'||hit,k=show&&(c.t!=='g'||hit)?c.t:'',b=document.createElement('button');
+    b.className='w '+k+(hit?' hit':'');b.dataset.i=i;b.style.setProperty('--n',Math.max(5,c.w.length));
+    b.innerHTML=`<svg viewBox="0 0 30 30" aria-hidden="true">${ICON[k||'q']}</svg><span></span>`;
+    b.lastChild.textContent=c.w.toLocaleUpperCase('es');
+    b.setAttribute('aria-label',c.w+(show?{v:', verde',x:', roja',g:', gris'}[c.t]:''));
+    b.disabled=S.phase!=='adivina'||hit;b.onclick=()=>tap(i);return b}));
+  if(focus!=null){const f=$('board').children[focus];(f.disabled?$('board').querySelector('button:enabled')||$('go'):f).focus({preventScroll:true})}
+}
+function nums(){
+  $('nums').replaceChildren(...[1,2,3,4].map(n=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.setAttribute('aria-pressed',S.num===n);
+    b.onclick=()=>{S.num=S.num===n?0:n;nums();$('nums').children[n-1].focus();put('-estado',S)};return b}));
+  $('nm').textContent=S.num?`${S.num===1?'Un toque':S.num+' toques'} para adivinar.`:'Libre: sin límite de toques.';
+}
+function draw(){
+  const p=home?'inicio':S.phase,last=S.hits.length?S.cells[S.hits.at(-1)].t:'',left=S.num-S.hits.length;
+  const [t,m,go]={
+    inicio:['','','Iniciar partida'],
+    listo:['Mira una sola persona','La otra da vuelta la cara.','Ver colores'],
+    ver:['¿Qué une a las verdes?','Y que esquive las rojas.','Elegir palabra'],
+    pista:['Escribimos una palabra','El número es opcional.','Listo, le toca al otro'],
+    adivina:[`Pista: ${S.clue}`,({v:'¡Verde! ',x:'¡Roja! ',g:'Nada por acá. '}[last]||'')+(S.num?`${left===1?'Queda 1 toque':`Quedan ${left} toques`}.`:'Toques libres.'),'Nos plantamos'],
+    fin:[S.gain>0?'¡Bien ahí!':S.gain<0?'¡Nos descubrieron!':'Quedamos igual',`${S.gain>0?'+':''}${num(S.gain)} ${pts(S.gain)} para los dos.`,S.round<ROUNDS?'Cambiamos de rol':'Ver resultado'],
+    final:[S.pts>=20?'¡Nos leemos la mente!':S.pts>=10?'¡Gran equipo!':'¡Vamos por otra!',`${num(S.pts)} de ${ROUNDS*GREEN} puntos.`,'Jugar otra vez']
+  }[p];
+  $('t').textContent=t;$('m').textContent=m;$('go').textContent=go;
+  // El espía que habla: uno da la pista, el otro adivina, y cambian cada ronda
+  const who=(S.round-1+(p==='listo'||p==='ver'||p==='pista'?0:1))%2;
+  $('say').classList.toggle('r',!!who);$('s0').toggleAttribute('hidden',!!who);$('s1').toggleAttribute('hidden',!who);
+  $('rnd').textContent=`Ronda ${S.round}/${ROUNDS}`;$('pts').textContent=num(S.pts);$('pl').textContent=pts(S.pts);
+  $('home').hidden=!home;$('say').hidden=$('rnd').hidden=$('score').hidden=home;
+  $('pista').hidden=p!=='pista';$('board').hidden=home||p==='pista';
+  $('bS').hidden=!home||S.phase==='final'||S.round===1&&S.phase==='listo';$('bV').hidden=p!=='pista';$('bW').hidden=!(home||p==='listo'||p==='final');
+  $('warn').hidden=true;$('clue').value=S.clue;nums();
+  board();put('-estado',S);
+}
+const warn=m=>{$('warn').textContent=m;$('warn').hidden=false;$('clue').focus()};
+$('go').onclick=()=>{
+  const p=S.phase;
+  if(home){home=false;newGame()}
+  else if(p==='listo')S.phase='ver';
+  else if(p==='ver')S.phase='pista';
+  else if(p==='pista'){
+    const c=S.clue.trim(),hit=S.cells.find(x=>plain(x.w)===plain(c));
+    if(!c)return warn('Falta escribir la pista.');
+    if(hit)return warn(`“${hit.w}” está en el tablero. Busquemos otra.`);
+    S.clue=c;S.phase='adivina'}
+  else if(p==='adivina')finish();
+  else if(p==='fin'&&S.round<ROUNDS){S.round++;deal()}
+  else if(p==='fin')S.phase='final';
+  else newGame();
+  draw();
+  if(S.phase==='pista')$('clue').focus();
+};
+$('clue').oninput=()=>{S.clue=$('clue').value;$('warn').hidden=true;put('-estado',S)};
+$('pista').onsubmit=e=>{e.preventDefault();$('go').click()};
+$('bV').onclick=()=>{S.phase='ver';draw()};
+$('bS').onclick=()=>{home=false;draw()};
+$('duo').append(...['s0','s1'].map(i=>{const c=$(i).cloneNode(true);c.removeAttribute('id');c.removeAttribute('class');return c}));
+const recount=()=>{const n=clean($('lista').value.split('\n')).length;$('cnt').textContent=n<N?`Hay ${n}. Necesitamos al menos ${N}.`:`${n} palabras. Entran desde la próxima ronda.`;$('wS').disabled=n<N};
+$('bW').onclick=()=>{$('lista').value=words.join('\n');recount();$('wC').textContent='Copiar';$('dW').showModal()};
+$('lista').oninput=recount;
+$('wX').onclick=()=>$('dW').close();
+$('wO').onclick=()=>{$('lista').value=clean(BASE).join('\n');recount()};
+$('wS').onclick=()=>{words=clean($('lista').value.split('\n'));put('-palabras',words);S.deck=mix(words.filter(w=>!S.cells.some(c=>c.w===w)));put('-estado',S);$('dW').close()};
+$('wC').onclick=async()=>{try{await navigator.clipboard.writeText($('lista').value);$('wC').textContent='Copiada'}catch{$('lista').select();$('wC').textContent='Falta copiar'}};
+
+const start=d=>{
+  const w=get('-palabras');words=Array.isArray(w)&&clean(w).length>=N?clean(w):clean(BASE);
+  const o=d?.cells?d:get('-estado');
+  if(o?.cells?.length===N&&Array.isArray(o.hits)&&Array.isArray(o.deck)&&o.round<=ROUNDS&&o.cells.filter(c=>c.t==='v').length===GREEN&&'num' in o){S=o;if(S.phase==='ver')S.phase='listo';home=!d?.cells||!!d.home} // al recargar nunca quedan los colores a la vista
+  else{S=Array.isArray(o?.deck)?{deck:o.deck}:null;newGame()}
+  draw();
+};
+const h=window.claude?.hot;h?.snapshot?.(()=>({...S,home}));
+h?.ready?h.ready(start):start(h?.data);
+}
+</script>
+</body>
+</html>
