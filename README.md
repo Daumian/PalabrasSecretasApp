@@ -8,17 +8,19 @@ Todo el juego está en `index.html`. Se abre con doble clic en cualquier navegad
 
 ## Cómo se juega
 
-1. **Iniciar partida.** Aparecen 12 palabras, en 3 columnas por 4 filas.
-2. **Ver colores.** Una sola persona mira las 4 verdes y las 6 rojas.
+Son dos partidas a la vez: cada persona tiene su propio tablero de 12 palabras (3 columnas por 4 filas), con 4 verdes y 6 rojas.
+
+1. **Iniciar partida.** Empieza el tablero 1.
+2. **Ver colores.** Quien da la pista mira los colores de su tablero a solas.
 3. **Elegir palabra.** Los colores se tapan y esa persona escribe una pista. Si quiere, marca un número del 1 al 4.
-4. **Le toca al otro.** La otra persona toca las palabras. Con número, tiene esa cantidad de toques. Sin número, juega libre.
-5. Cambian los papeles y aparecen palabras nuevas. Son 8 rondas.
+4. **Le toca al otro.** La otra persona toca palabras. Con número, tiene esa cantidad de toques. Sin número, juega libre, y puede plantarse.
+5. **Ir al otro tablero.** Quien acaba de adivinar ahora da la pista de su tablero, y así se van alternando.
 
-Cada verde suma 1, cada roja resta 1 y las demás no cuentan. Los puntos son compartidos.
+Lo descubierto queda a la vista en los turnos siguientes, y nunca se muestra el resto. Un tablero cambia de palabras solo cuando se encuentran sus 4 verdes; el otro sigue como estaba.
 
-La ronda termina al encontrar las 4 verdes, al gastar los toques o al plantarse.
+Cada verde suma 1, cada roja resta 1 y las demás no cuentan. Los puntos son compartidos. No hay límite de turnos: se cierra con "Terminar partida".
 
 ## Dónde se cambian las cosas
 
 - **Palabras:** constante `BASE` en `index.html`, separadas por espacios. Un `_` vale como espacio dentro de una palabra. También se editan desde el botón "Cambiar palabras", pero esos cambios quedan solo en ese navegador.
-- **Verdes, rojas y rondas:** constantes `GREEN`, `RED` y `ROUNDS`, justo debajo de la lista.
+- **Verdes y rojas:** constantes `GREEN` y `RED`, justo debajo de la lista.

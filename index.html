@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Proyecto Enigma</title>
-<meta name="claude:search" content="Juego cooperativo de palabras para dos personas que se pasan un celular, parecido a Código Secreto (Codenames). Tablero de 3 por 4: una persona ve 4 verdes y 6 rojas, escribe una pista y si quiere un número del 1 al 4; la otra toca palabras y los puntos son compartidos. Son 8 rondas, con lista de palabras editable y dos espías sobre círculos naranjas y magentas.">
+<meta name="claude:search" content="Juego cooperativo de palabras para dos personas que se pasan un celular, parecido a Código Secreto (Codenames). Hay dos tableros de 3 por 4 a la vez, uno por persona, con 4 verdes y 6 rojas. Por turnos, una persona escribe una pista y la otra toca palabras; lo descubierto queda a la vista y el tablero cambia al hallar sus 4 verdes. Puntos compartidos, lista de palabras editable y dos espías sobre círculos naranjas y magentas.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@500;700&display=swap">
 <style>
@@ -36,6 +36,8 @@ p{margin:0}
 .w.v svg,.w.x svg{stroke:#fff}
 .w.g{background:#b9a99a}.w.g svg{stroke:#6e5d50}
 .w.hit{outline:4px solid var(--sun)}
+.w.w.old{background:#6b2c56;color:#fff;box-shadow:none}.w.old svg{stroke:#fff!important} /* ya descubierta, mientras se piensa la pista */
+#board.b1 .w:not(.v,.x,.g){background:#ffe0b0}#board.b1 .w:not(.v,.x,.g) svg{stroke:#c9791b}
 #home,#pista,#board{grid-row:3}
 footer{grid-row:4;display:grid;gap:4px;justify-items:center}
 #go{width:100%;min-height:58px;font-size:21px;background:var(--sun);box-shadow:0 4px 0 #2c062499}
@@ -70,11 +72,11 @@ textarea{display:block;width:100%;height:min(45vh,340px);margin:6px 0;font:500 1
 <svg class="spy" id="s1" viewBox="0 0 120 200" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><ellipse cx="60" cy="194" rx="42" ry="5" fill="#0003"/><circle cx="83" cy="29" r="13" fill="#24101f"/><path fill="#24101f" d="M41 84Q60 72 80 84L100 118 82 140 78 122 87 160H72L74 192H62L60 160 57 192H45L46 160H31L42 122 27 134 19 126Z"/><path fill="#e8a679" d="M53 70H67V82L60 94 53 82Z"/><path fill="#fb8b24" d="M41 84L53 79 60 96 67 79 80 84 63 122H57Z"/><path fill="#24101f" d="M39 58Q36 24 62 23 87 24 82 60L76 70H45Z"/><path fill="#e8a679" d="M45 48Q62 46 72 37L77 52V60Q74 76 61 76 47 75 45 60Z"/><path fill="#24101f" d="M45 52H77V57Q74 65 66 62L62 57 57 62Q48 65 45 57Z"/><path fill="#c3202b" d="M55 68Q61 65 67 68 61 73 55 68Z"/></svg>
 <div class="bub" aria-live="polite"><h2 id="t"></h2><p id="m"></p></div>
 </div>
-<div id="home"><div class="duo" id="duo"></div><div class="card"><p><b>Verde suma 1, roja resta 1.</b><br>Los puntos son de los dos.</p></div></div>
+<div id="home"><div class="duo" id="duo"></div><div class="card"><p><b>Verde suma 1, roja resta 1.</b><br>Cada persona tiene su tablero, los puntos son de los dos.</p></div></div>
 <form class="card" id="pista"><div><label for="clue">Nuestra pista</label><input id="clue" maxlength="24" autocomplete="off" enterkeyhint="done"><p id="warn" role="alert" hidden></p></div>
 <div role="group" aria-labelledby="nl"><b id="nl">¿Para cuántas palabras?</b><div id="nums"></div></div><p id="nm" aria-live="polite"></p></form>
 <div id="board"></div>
-<footer><button id="go"></button><div class="links"><button id="bS">Seguir la partida</button><button id="bV">Volver a ver los colores</button><button id="bW">Cambiar palabras</button></div></footer>
+<footer><button id="go"></button><div class="links"><button id="bS">Seguir la partida</button><button id="bV">Volver a ver los colores</button><button id="bT">Terminar partida</button><button id="bW">Cambiar palabras</button></div></footer>
 </main>
 <dialog id="dW"><label for="lista">Nuestras palabras, una por línea</label><textarea id="lista" spellcheck="false"></textarea><p id="cnt" aria-live="polite"></p><div class="acts"><button id="wS">Guardar</button><button id="wC">Copiar</button><button id="wO">Originales</button><button id="wX">Cancelar</button></div></dialog>
 <script>
@@ -101,69 +103,79 @@ taladro tambor tango tanque taxi taza té teatro teclado teléfono telescopio te
 unicornio uva vaca vacuna vampiro vela veneno ventana verano vestido viento vino violín volcán
 yate yogur zanahoria zapato zoológico zorro`.split(/\s+/).map(w=>w.replace(/_/g,' '));
 
-const N=12,GREEN=4,RED=6,ROUNDS=8,$=i=>document.getElementById(i),K='codigo-para-dos';
+const N=12,GREEN=4,RED=6,$=i=>document.getElementById(i),K='codigo-para-dos';
 const clean=a=>{const s=new Set(),o=[];for(let w of a){w=w.trim().replace(/\s+/g,' ').slice(0,24);const k=w.toLocaleLowerCase('es');if(w&&!s.has(k)){s.add(k);o.push(w)}}return o};
 const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const get=k=>{try{return JSON.parse(localStorage.getItem(K+k))}catch{return null}};
 const put=(k,v)=>{try{localStorage.setItem(K+k,JSON.stringify(v))}catch{}};
 const plain=s=>s.trim().toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 let S,words,home=true; // home: pantalla de inicio
-const count=t=>S.hits.filter(i=>S.cells[i].t===t).length;
+// Dos tableros a la vez: S.boards[k] es el de quien da la pista en los turnos k, k+2, k+4...
+const B=()=>S.boards[S.turn%2];
+const count=t=>B().hits.filter(i=>B().cells[i].t===t).length;
+const left=()=>GREEN-count('v');
 const pts=n=>Math.abs(n)===1?'punto':'puntos';
 const num=n=>String(n).replace('-','−');
 
-function deal(){
-  // El mazo evita repetir palabras hasta gastar toda la lista
-  const live=new Set(words);S.deck=S.deck.filter(w=>live.has(w));
+function deal(k){
+  // El mazo evita repetir palabras hasta gastar toda la lista, y nunca trae las del otro tablero si alcanzan
+  const live=new Set(words),other=(S.boards[k^1]?.cells||[]).map(c=>c.w);S.deck=S.deck.filter(w=>live.has(w));
   let hand=S.deck.splice(0,N);
-  if(hand.length<N){const m=mix(words.filter(w=>!hand.includes(w)));hand=hand.concat(m.splice(0,N-hand.length));S.deck=m}
+  if(hand.length<N){
+    let m=mix(words.filter(w=>!hand.includes(w)&&!other.includes(w)));
+    if(hand.length+m.length<N)m=m.concat(mix(words.filter(w=>!hand.includes(w)&&other.includes(w))));
+    hand=hand.concat(m.splice(0,N-hand.length));S.deck=m}
   const t=mix([...Array(N)].map((_,i)=>i<GREEN?'v':i<GREEN+RED?'x':'g'));
-  S.cells=hand.map((w,i)=>({w,t:t[i]}));S.hits=[];S.phase='listo';S.gain=0;S.clue='';S.num=0; // num 0 = libre
+  S.boards[k]={cells:hand.map((w,i)=>({w,t:t[i]})),hits:[]};
 }
-function newGame(){S={round:1,pts:0,deck:S?.deck||[]};deal()}
-function finish(){S.gain=count('v')-count('x');S.pts+=S.gain;S.phase='fin'}
+function turno(){S.phase='listo';S.clue='';S.num=0;S.now=[]} // num 0 = libre; now = lo tocado en este turno
+function newGame(){S={turn:0,pts:0,done:0,deck:S?.deck||[],boards:[]};deal(0);deal(1);turno()}
+function finish(){if(!left())S.done++;S.phase='fin'}
+function next(){if(!left())deal(S.turn%2);S.turn++;turno()} // solo cambia el tablero que se completó
 function tap(i){
-  if(S.phase!=='adivina'||S.hits.includes(i))return;
-  S.hits.push(i);
-  if(count('v')===GREEN||S.hits.length===S.num)finish();
+  if(S.phase!=='adivina'||B().hits.includes(i))return;
+  B().hits.push(i);S.now.push(i);S.pts+={v:1,x:-1,g:0}[B().cells[i].t];
+  if(!left()||S.now.length===S.num)finish();
   draw();
 }
 const ICON={v:'<path d="M5 15l7 7L25 7"/>',x:'<path d="M7 7l16 16M23 7L7 23"/>',g:'<path d="M7 15h16"/>',q:'<circle cx="15" cy="10" r="6"/><path d="M4 27c2-12 20-12 22 0"/>'};
 function board(){
   const focus=document.activeElement?.dataset?.i;
-  $('board').replaceChildren(...S.cells.map((c,i)=>{
-    const hit=S.hits.includes(i),show=S.phase==='ver'||S.phase==='fin'||S.phase==='final'||hit,k=show&&(c.t!=='g'||hit)?c.t:'',b=document.createElement('button');
-    b.className='w '+k+(hit?' hit':'');b.dataset.i=i;b.style.setProperty('--n',Math.max(5,c.w.length));
+  $('board').className='b'+S.turn%2;
+  $('board').replaceChildren(...B().cells.map((c,i)=>{
+    const hit=B().hits.includes(i),ver=S.phase==='ver',show=ver||hit,k=show&&(c.t!=='g'||hit)?c.t:'',b=document.createElement('button');
+    b.className='w '+k+(S.now.includes(i)?' hit':'')+(ver&&hit?' old':'');b.dataset.i=i;b.style.setProperty('--n',Math.max(5,c.w.length));
     b.innerHTML=`<svg viewBox="0 0 30 30" aria-hidden="true">${ICON[k||'q']}</svg><span></span>`;
     b.lastChild.textContent=c.w.toLocaleUpperCase('es');
-    b.setAttribute('aria-label',c.w+(show?{v:', verde',x:', roja',g:', gris'}[c.t]:''));
+    b.setAttribute('aria-label',c.w+(show?{v:', verde',x:', roja',g:', gris'}[c.t]:'')+(ver&&hit?', ya descubierta':''));
     b.disabled=S.phase!=='adivina'||hit;b.onclick=()=>tap(i);return b}));
   if(focus!=null){const f=$('board').children[focus];(f.disabled?$('board').querySelector('button:enabled')||$('go'):f).focus({preventScroll:true})}
 }
 function nums(){
-  $('nums').replaceChildren(...[1,2,3,4].map(n=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.setAttribute('aria-pressed',S.num===n);
+  $('nums').replaceChildren(...[1,2,3,4].slice(0,left()).map(n=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.setAttribute('aria-pressed',S.num===n);
     b.onclick=()=>{S.num=S.num===n?0:n;nums();$('nums').children[n-1].focus();put('-estado',S)};return b}));
   $('nm').textContent=S.num?`${S.num===1?'Un toque':S.num+' toques'} para adivinar.`:'Libre: sin límite de toques.';
 }
 function draw(){
-  const p=home?'inicio':S.phase,last=S.hits.length?S.cells[S.hits.at(-1)].t:'',left=S.num-S.hits.length;
+  const p=home?'inicio':S.phase,last=S.now.length?B().cells[S.now.at(-1)].t:'',q=S.num-S.now.length,f=left();
+  const gain=S.now.reduce((a,i)=>a+({v:1,x:-1,g:0}[B().cells[i].t]),0),faltan=f===1?'Falta 1 verde':`Faltan ${f} verdes`;
   const [t,m,go]={
     inicio:['','','Iniciar partida'],
-    listo:['Mira una sola persona','La otra da vuelta la cara.','Ver colores'],
-    ver:['¿Qué une a las verdes?','Y que esquive las rojas.','Elegir palabra'],
+    listo:['Ahora damos la pista',`${faltan}. La otra persona no mira.`,'Ver colores'],
+    ver:[f===1?'¿Cómo llegamos a la verde?':'¿Qué une a las verdes?',`${faltan} en este tablero.`,'Elegir palabra'],
     pista:['Escribimos una palabra','El número es opcional.','Listo, le toca al otro'],
-    adivina:[`Pista: ${S.clue}`,({v:'¡Verde! ',x:'¡Roja! ',g:'Nada por acá. '}[last]||'')+(S.num?`${left===1?'Queda 1 toque':`Quedan ${left} toques`}.`:'Toques libres.'),'Nos plantamos'],
-    fin:[S.gain>0?'¡Bien ahí!':S.gain<0?'¡Nos descubrieron!':'Quedamos igual',`${S.gain>0?'+':''}${num(S.gain)} ${pts(S.gain)} para los dos.`,S.round<ROUNDS?'Cambiamos de rol':'Ver resultado'],
-    final:[S.pts>=20?'¡Nos leemos la mente!':S.pts>=10?'¡Gran equipo!':'¡Vamos por otra!',`${num(S.pts)} de ${ROUNDS*GREEN} puntos.`,'Jugar otra vez']
+    adivina:[`Pista: ${S.clue}`,({v:'¡Verde! ',x:'¡Roja! ',g:'Nada por acá. '}[last]||'')+(S.num?`${q===1?'Queda 1 toque':`Quedan ${q} toques`}.`:'Toques libres.'),'Nos plantamos'],
+    fin:[!f?'¡Tablero completo!':gain>0?'¡Bien ahí!':gain<0?'¡Nos descubrieron!':'Quedamos igual',`${gain>0?'+':''}${num(gain)} ${pts(gain)}. ${f?faltan+' acá.':'Acá vienen palabras nuevas.'}`,'Ir al otro tablero'],
+    final:['¡Misión terminada!',`${num(S.pts)} ${pts(S.pts)} y ${S.done} ${S.done===1?'tablero completo':'tableros completos'}.`,'Jugar otra vez']
   }[p];
   $('t').textContent=t;$('m').textContent=m;$('go').textContent=go;
-  // El espía que habla: uno da la pista, el otro adivina, y cambian cada ronda
-  const who=(S.round-1+(p==='listo'||p==='ver'||p==='pista'?0:1))%2;
+  // El espía que habla: uno da la pista, el otro adivina, y cambian cada turno
+  const who=(S.turn+(p==='listo'||p==='ver'||p==='pista'?0:1))%2;
   $('say').classList.toggle('r',!!who);$('s0').toggleAttribute('hidden',!!who);$('s1').toggleAttribute('hidden',!who);
-  $('rnd').textContent=`Ronda ${S.round}/${ROUNDS}`;$('pts').textContent=num(S.pts);$('pl').textContent=pts(S.pts);
+  $('rnd').textContent=S.turn%2?'Tablero 2':'Tablero 1';$('pts').textContent=num(S.pts);$('pl').textContent=pts(S.pts);
   $('home').hidden=!home;$('say').hidden=$('rnd').hidden=$('score').hidden=home;
   $('pista').hidden=p!=='pista';$('board').hidden=home||p==='pista';
-  $('bS').hidden=!home||S.phase==='final'||S.round===1&&S.phase==='listo';$('bV').hidden=p!=='pista';$('bW').hidden=!(home||p==='listo'||p==='final');
+  $('bS').hidden=!home||S.phase==='final'||!S.turn&&S.phase==='listo';$('bV').hidden=p!=='pista';$('bT').hidden=p!=='listo'||!S.turn;$('bW').hidden=!(home||p==='listo'||p==='final');
   $('warn').hidden=true;$('clue').value=S.clue;nums();
   board();put('-estado',S);
 }
@@ -174,13 +186,12 @@ $('go').onclick=()=>{
   else if(p==='listo')S.phase='ver';
   else if(p==='ver')S.phase='pista';
   else if(p==='pista'){
-    const c=S.clue.trim(),hit=S.cells.find(x=>plain(x.w)===plain(c));
+    const c=S.clue.trim(),hit=B().cells.find(x=>plain(x.w)===plain(c));
     if(!c)return warn('Falta escribir la pista.');
     if(hit)return warn(`“${hit.w}” está en el tablero. Busquemos otra.`);
     S.clue=c;S.phase='adivina'}
   else if(p==='adivina')finish();
-  else if(p==='fin'&&S.round<ROUNDS){S.round++;deal()}
-  else if(p==='fin')S.phase='final';
+  else if(p==='fin')next();
   else newGame();
   draw();
   if(S.phase==='pista')$('clue').focus();
@@ -188,20 +199,21 @@ $('go').onclick=()=>{
 $('clue').oninput=()=>{S.clue=$('clue').value;$('warn').hidden=true;put('-estado',S)};
 $('pista').onsubmit=e=>{e.preventDefault();$('go').click()};
 $('bV').onclick=()=>{S.phase='ver';draw()};
+$('bT').onclick=()=>{S.phase='final';draw()};
 $('bS').onclick=()=>{home=false;draw()};
 $('duo').append(...['s0','s1'].map(i=>{const c=$(i).cloneNode(true);c.removeAttribute('id');c.removeAttribute('class');return c}));
-const recount=()=>{const n=clean($('lista').value.split('\n')).length;$('cnt').textContent=n<N?`Hay ${n}. Necesitamos al menos ${N}.`:`${n} palabras. Entran desde la próxima ronda.`;$('wS').disabled=n<N};
+const recount=()=>{const n=clean($('lista').value.split('\n')).length;$('cnt').textContent=n<N?`Hay ${n}. Necesitamos al menos ${N}.`:`${n} palabras. Entran con el próximo tablero.`;$('wS').disabled=n<N};
 $('bW').onclick=()=>{$('lista').value=words.join('\n');recount();$('wC').textContent='Copiar';$('dW').showModal()};
 $('lista').oninput=recount;
 $('wX').onclick=()=>$('dW').close();
 $('wO').onclick=()=>{$('lista').value=clean(BASE).join('\n');recount()};
-$('wS').onclick=()=>{words=clean($('lista').value.split('\n'));put('-palabras',words);S.deck=mix(words.filter(w=>!S.cells.some(c=>c.w===w)));put('-estado',S);$('dW').close()};
+$('wS').onclick=()=>{words=clean($('lista').value.split('\n'));put('-palabras',words);S.deck=mix(words.filter(w=>!S.boards.some(b=>b.cells.some(c=>c.w===w))));put('-estado',S);$('dW').close()};
 $('wC').onclick=async()=>{try{await navigator.clipboard.writeText($('lista').value);$('wC').textContent='Copiada'}catch{$('lista').select();$('wC').textContent='Falta copiar'}};
 
 const start=d=>{
   const w=get('-palabras');words=Array.isArray(w)&&clean(w).length>=N?clean(w):clean(BASE);
-  const o=d?.cells?d:get('-estado');
-  if(o?.cells?.length===N&&Array.isArray(o.hits)&&Array.isArray(o.deck)&&o.round<=ROUNDS&&o.cells.filter(c=>c.t==='v').length===GREEN&&'num' in o){S=o;if(S.phase==='ver')S.phase='listo';home=!d?.cells||!!d.home} // al recargar nunca quedan los colores a la vista
+  const o=d?.boards?d:get('-estado');
+  if(o?.boards?.length===2&&Array.isArray(o.deck)&&Array.isArray(o.now)){S=o;if(S.phase==='ver')S.phase='listo';home=!d?.boards||!!d.home} // al recargar nunca quedan los colores a la vista
   else{S=Array.isArray(o?.deck)?{deck:o.deck}:null;newGame()}
   draw();
 };
