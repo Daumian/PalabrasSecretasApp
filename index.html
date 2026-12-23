@@ -35,9 +35,14 @@ p{margin:0}
 .w.v,.w.x{color:#fff}.w.v{background:var(--ok)}.w.x{background:var(--no)}
 .w.v svg,.w.x svg{stroke:#fff}
 .w.g{background:#b9a99a}.w.g svg{stroke:#6e5d50}
-.w.hit{outline:4px solid var(--sun)}
+.w.hit{outline:4px solid var(--sun);animation:rev .5s calc(var(--o)*.35s) backwards}
+.w.hit svg{animation:ico .5s calc(var(--o)*.35s) backwards}
+@keyframes rev{0%{background:var(--ink)}40%{background:var(--ink);transform:scaleX(.1)}}
+@keyframes ico{0%,40%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.w.hit,.w.hit svg{animation:none}}
+#board .w.sel{background:var(--ink);color:#fff;box-shadow:none;transform:translateY(3px)}#board .w.sel svg{stroke:var(--sun)}
 .w.w.old{background:#6b2c56;color:#fff;box-shadow:none}.w.old svg{stroke:#fff!important} /* ya descubierta, mientras se piensa la pista */
-#board.b1 .w:not(.v,.x,.g){background:#ffe0b0}#board.b1 .w:not(.v,.x,.g) svg{stroke:#c9791b}
+#board.b1 .w:not(.v,.x,.g,.sel){background:#ffe0b0}#board.b1 .w:not(.v,.x,.g,.sel) svg{stroke:#c9791b}
 #home,#pista,#board{grid-row:3}
 footer{grid-row:4;display:grid;gap:4px;justify-items:center}
 #go{width:100%;min-height:58px;font-size:21px;background:var(--sun);box-shadow:0 4px 0 #2c062499}
@@ -128,14 +133,18 @@ function deal(k){
   const t=mix([...Array(N)].map((_,i)=>i<GREEN?'v':i<GREEN+RED?'x':'g'));
   S.boards[k]={cells:hand.map((w,i)=>({w,t:t[i]})),hits:[]};
 }
-function turno(){S.phase='listo';S.clue='';S.num=0;S.now=[]} // num 0 = libre; now = lo tocado en este turno
+function turno(){S.phase='listo';S.clue='';S.num=0;S.now=[]} // num 0 = libre; now = lo elegido en este turno
 function newGame(){S={turn:0,pts:0,done:0,deck:S?.deck||[],boards:[]};deal(0);deal(1);turno()}
-function finish(){if(!left())S.done++;S.phase='fin'}
+function finish(){ // recién acá se revela lo elegido y se cuentan los puntos
+  B().hits.push(...S.now);S.pts+=S.now.reduce((a,i)=>a+({v:1,x:-1,g:0}[B().cells[i].t]),0);
+  if(!left())S.done++;
+  S.phase='fin';
+}
 function next(){if(!left())deal(S.turn%2);S.turn++;turno()} // solo cambia el tablero que se completó
-function tap(i){
+function tap(i){ // elige o suelta, sin mostrar el color
   if(S.phase!=='adivina'||B().hits.includes(i))return;
-  B().hits.push(i);S.now.push(i);S.pts+={v:1,x:-1,g:0}[B().cells[i].t];
-  if(!left()||S.now.length===S.num)finish();
+  if(S.now.includes(i))S.now=S.now.filter(x=>x!==i);
+  else if(!S.num||S.now.length<S.num)S.now.push(i);
   draw();
 }
 const ICON={v:'<path d="M5 15l7 7L25 7"/>',x:'<path d="M7 7l16 16M23 7L7 23"/>',g:'<path d="M7 15h16"/>',q:'<circle cx="15" cy="10" r="6"/><path d="M4 27c2-12 20-12 22 0"/>'};
@@ -143,8 +152,8 @@ function board(){
   const focus=document.activeElement?.dataset?.i;
   $('board').className='b'+S.turn%2;
   $('board').replaceChildren(...B().cells.map((c,i)=>{
-    const hit=B().hits.includes(i),ver=S.phase==='ver',show=ver||hit,k=show&&(c.t!=='g'||hit)?c.t:'',b=document.createElement('button');
-    b.className='w '+k+(S.now.includes(i)?' hit':'')+(ver&&hit?' old':'');b.dataset.i=i;b.style.setProperty('--n',Math.max(5,c.w.length));
+    const hit=B().hits.includes(i),ver=S.phase==='ver',show=ver||hit,sel=!hit&&S.now.includes(i),k=show&&(c.t!=='g'||hit)?c.t:'',b=document.createElement('button');
+    b.className='w '+k+(sel?' sel':'')+(hit&&S.now.includes(i)?' hit':'')+(ver&&hit?' old':'');b.dataset.i=i;b.style.setProperty('--o',S.now.indexOf(i));if(S.phase==='adivina'&&!hit)b.setAttribute('aria-pressed',sel);b.style.setProperty('--n',Math.max(5,c.w.length));
     b.innerHTML=`<svg viewBox="0 0 30 30" aria-hidden="true">${ICON[k||'q']}</svg><span></span>`;
     b.lastChild.textContent=c.w.toLocaleUpperCase('es');
     b.setAttribute('aria-label',c.w+(show?{v:', verde',x:', roja',g:', gris'}[c.t]:'')+(ver&&hit?', ya descubierta':''));
@@ -154,17 +163,17 @@ function board(){
 function nums(){
   $('nums').replaceChildren(...[1,2,3,4].slice(0,left()).map(n=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.setAttribute('aria-pressed',S.num===n);
     b.onclick=()=>{S.num=S.num===n?0:n;nums();$('nums').children[n-1].focus();put('-estado',S)};return b}));
-  $('nm').textContent=S.num?`${S.num===1?'Un toque':S.num+' toques'} para adivinar.`:'Libre: sin límite de toques.';
+  $('nm').textContent=S.num?`${S.num===1?'Una palabra':S.num+' palabras'} para elegir.`:'Libre: sin límite de palabras.';
 }
 function draw(){
-  const p=home?'inicio':S.phase,last=S.now.length?B().cells[S.now.at(-1)].t:'',q=S.num-S.now.length,f=left();
+  const p=home?'inicio':S.phase,e=S.now.length,f=left();
   const gain=S.now.reduce((a,i)=>a+({v:1,x:-1,g:0}[B().cells[i].t]),0),faltan=f===1?'Falta 1 verde':`Faltan ${f} verdes`;
   const [t,m,go]={
     inicio:['','','Iniciar partida'],
     listo:['Ahora damos la pista',`${faltan}. La otra persona no mira.`,'Ver colores'],
     ver:[f===1?'¿Cómo llegamos a la verde?':'¿Qué une a las verdes?',`${faltan} en este tablero.`,'Elegir palabra'],
     pista:['Escribimos una palabra','El número es opcional.','Listo, le toca al otro'],
-    adivina:[`Pista: ${S.clue}`,({v:'¡Verde! ',x:'¡Roja! ',g:'Nada por acá. '}[last]||'')+(S.num?`${q===1?'Queda 1 toque':`Quedan ${q} toques`}.`:'Toques libres.'),'Nos plantamos'],
+    adivina:[`Pista: ${S.clue}`,S.num?`Elegimos ${e} de ${S.num}.`:e?`Elegimos ${e}, sin límite.`:'Elegimos las que queramos.',e?'Aceptar':'Pasar sin elegir'],
     fin:[!f?'¡Tablero completo!':gain>0?'¡Bien ahí!':gain<0?'¡Nos descubrieron!':'Quedamos igual',`${gain>0?'+':''}${num(gain)} ${pts(gain)}. ${f?faltan+' acá.':'Acá vienen palabras nuevas.'}`,'Ir al otro tablero'],
     final:['¡Misión terminada!',`${num(S.pts)} ${pts(S.pts)} y ${S.done} ${S.done===1?'tablero completo':'tableros completos'}.`,'Jugar otra vez']
   }[p];
@@ -213,7 +222,7 @@ $('wC').onclick=async()=>{try{await navigator.clipboard.writeText($('lista').val
 const start=d=>{
   const w=get('-palabras');words=Array.isArray(w)&&clean(w).length>=N?clean(w):clean(BASE);
   const o=d?.boards?d:get('-estado');
-  if(o?.boards?.length===2&&Array.isArray(o.deck)&&Array.isArray(o.now)){S=o;if(S.phase==='ver')S.phase='listo';home=!d?.boards||!!d.home} // al recargar nunca quedan los colores a la vista
+  if(o?.boards?.length===2&&Array.isArray(o.deck)&&Array.isArray(o.now)){S=o;if(S.phase==='ver')S.phase='listo';if(S.phase==='adivina')S.now=S.now.filter(i=>!B().hits.includes(i));home=!d?.boards||!!d.home} // al recargar nunca quedan los colores a la vista
   else{S=Array.isArray(o?.deck)?{deck:o.deck}:null;newGame()}
   draw();
 };

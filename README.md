@@ -13,7 +13,7 @@ Son dos partidas a la vez: cada persona tiene su propio tablero de 12 palabras (
 1. **Iniciar partida.** Empieza el tablero 1.
 2. **Ver colores.** Quien da la pista mira los colores de su tablero a solas.
 3. **Elegir palabra.** Los colores se tapan y esa persona escribe una pista. Si quiere, marca un número del 1 al 4.
-4. **Le toca al otro.** La otra persona toca palabras. Con número, tiene esa cantidad de toques. Sin número, juega libre, y puede plantarse.
+4. **Le toca al otro.** La otra persona toca palabras, que quedan oscuras y se pueden soltar con otro toque. Con número, puede elegir hasta esa cantidad. Sin número, elige libre. Los colores se revelan recién con **Aceptar**.
 5. **Ir al otro tablero.** Quien acaba de adivinar ahora da la pista de su tablero, y así se van alternando.
 
 Lo descubierto queda a la vista en los turnos siguientes, y nunca se muestra el resto. Un tablero cambia de palabras solo cuando se encuentran sus 4 verdes; el otro sigue como estaba.
